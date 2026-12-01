@@ -18,7 +18,8 @@ if [[ "$signer" == "-" ]]; then
 fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/Icons"
 xcrun swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 Sources/*.swift -o "$app/Contents/MacOS/Memory Monitor"
-cp Resources/Icons/cpu.svg Resources/Icons/LICENSE.md "$app/Contents/Resources/Icons/"
+cp Resources/Icons/memory-stick.svg Resources/Icons/LICENSE.md "$app/Contents/Resources/Icons/"
+cp Resources/Icons/MemoryMonitor.icns "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -27,8 +28,9 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Memory Monitor</string>
 <key>CFBundleIdentifier</key><string>dev.braudyp.memorymonitor</string>
 <key>CFBundleExecutable</key><string>Memory Monitor</string>
+<key>CFBundleIconFile</key><string>MemoryMonitor.icns</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

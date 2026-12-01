@@ -23,7 +23,7 @@ final class MemoryMonitorDelegate: NSObject, NSApplicationDelegate, NSPopoverDel
         NSApp.setActivationPolicy(.accessory)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            button.image = MemoryIcon.cpu
+            button.image = MemoryIcon.mark
             button.imagePosition = .imageLeading
             button.title = "RAM --"
             button.toolTip = "Memory Monitor"
@@ -88,8 +88,8 @@ final class MemoryMonitorDelegate: NSObject, NSApplicationDelegate, NSPopoverDel
 }
 
 enum MemoryIcon {
-    static let cpu: NSImage? = {
-        guard let url = Bundle.main.url(forResource: "cpu", withExtension: "svg", subdirectory: "Icons"),
+    static let mark: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "memory-stick", withExtension: "svg", subdirectory: "Icons"),
               let image = NSImage(contentsOf: url) else { return nil }
         image.size = NSSize(width: 16, height: 16)
         image.isTemplate = true

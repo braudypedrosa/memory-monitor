@@ -140,8 +140,10 @@ struct MemoryView: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .alert("Quit \(appToQuit?.name ?? "app")?", isPresented: $showQuitConfirmation, presenting: appToQuit) { app in
             Button("Quit", role: .destructive) {
-                quitMessage = ApplicationQuit.request(app)
-                model.refresh()
+                Task { @MainActor in
+                    quitMessage = await ApplicationQuit.request(app)
+                    model.refresh()
+                }
             }
             Button("Cancel", role: .cancel) { appToQuit = nil }
         } message: { _ in
@@ -151,7 +153,7 @@ struct MemoryView: View {
 
     private var header: some View {
         HStack {
-            if let icon = MemoryIcon.cpu {
+            if let icon = MemoryIcon.mark {
                 Image(nsImage: icon).resizable().frame(width: 18, height: 18).accessibilityHidden(true)
             }
             Text("Memory")

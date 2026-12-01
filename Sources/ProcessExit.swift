@@ -9,6 +9,7 @@ enum ProcessExit {
     static func action(for process: MemorySampler.ProcessMemory, in app: AppMemory) -> Action {
         guard let owner = app.bundleURL?.standardizedFileURL,
               owner != Bundle.main.bundleURL.standardizedFileURL, !app.pids.contains(getpid()),
+              !app.sessionProtectedPIDs.contains(process.pid),
               !owner.path.hasPrefix("/System/Library/"),
               Bundle(url: owner)?.bundleIdentifier != "com.cloudflare.1dot1dot1dot1.macos",
               process.pid > 1, process.pid != getpid(), process.startTime != nil,

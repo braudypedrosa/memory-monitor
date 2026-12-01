@@ -9,7 +9,7 @@ Use an Apple Silicon Mac with the Xcode Command Line Tools and a valid Apple Dev
 open 'dist/Memory Monitor.app'
 ```
 
-The [build script](../build.sh) compiles the Swift sources with optimizations, Swift 5 language mode, and the target `arm64-apple-macosx13.0`. It creates the app bundle, copies the CPU icon and its [notice](../Resources/Icons/LICENSE.md), signs the bundle, and verifies the signature. The build is for local use and does not perform notarization.
+The [build script](../build.sh) compiles the Swift sources with optimizations, Swift 5 language mode, and the target `arm64-apple-macosx13.0`. It creates the app bundle, copies the app icon, the menu bar glyph, and their [license notice](../Resources/Icons/LICENSE.md), signs the bundle, and verifies the signature. The build is for local use and does not perform notarization.
 
 ### Signing and permission troubleshooting
 

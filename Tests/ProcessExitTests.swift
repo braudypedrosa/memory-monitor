@@ -71,6 +71,11 @@ struct ProcessExitTests {
         try verifyFixture(cache)
         try check(ProcessExit.action(for: parent, in: app) == .quitApp, "Expected normal quit for root")
         try check(ProcessExit.action(for: index, in: app) == .exitProcess, "Expected eligible child")
+        var sessionApp = app
+        sessionApp.sessionProtectedPIDs.insert(index.pid)
+        try check(ProcessExit.action(for: index, in: sessionApp) == .unavailable, "Session helper must be protected")
+        try check(await ProcessExit.request(index, in: sessionApp) == .unavailable, "Session helper exit must be rejected")
+        try verifyFixture(index)
         let otherUID = getuid() ^ 1
         let protectedCases: [(pid_t, String, uid_t, uid_t)] = [
             (1, indexPath, geteuid(), getuid()),

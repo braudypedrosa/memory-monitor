@@ -13,6 +13,7 @@ struct AppMemory: Identifiable {
     let bytes: UInt64
     let pids: [pid_t]
     var processes: [MemorySampler.ProcessMemory] = []
+    var sessionProtectedPIDs: Set<pid_t> = []
 }
 
 struct MemorySnapshot {
@@ -32,10 +33,17 @@ struct MemorySnapshot {
 }
 
 final class MemorySampler: Sendable {
+    static let sessionBundleIdentifiers: Set<String> = [
+        "com.openai.codex", "com.openai.sky.CUAService",
+        "com.anthropic.claudefordesktop", "com.anthropic.claude-code",
+        "com.google.antigravity"
+    ]
+
     struct RunningApp {
         let pid: pid_t
         let name: String
         let bundleURL: URL?
+        var bundleIdentifier: String? = nil
     }
 
     struct ProcessMemory {
@@ -121,7 +129,8 @@ final class MemorySampler: Sendable {
             else { return nil }
             let url = application.bundleURL?.standardizedFileURL
             let name = application.localizedName ?? url?.deletingPathExtension().lastPathComponent ?? "Application"
-            return RunningApp(pid: application.processIdentifier, name: name, bundleURL: url)
+            return RunningApp(pid: application.processIdentifier, name: name, bundleURL: url,
+                              bundleIdentifier: application.bundleIdentifier)
         }
         let prior = (previous?.apps ?? []).flatMap(\.processes)
         let byPID = Dictionary(prior.map { ($0.pid, $0) }, uniquingKeysWith: { _, last in last })
@@ -313,6 +322,40 @@ final class MemorySampler: Sendable {
         return result == KERN_SUCCESS && count == capacity ? token : nil
     }
 
+    private static func sessionProtectedPIDs(apps: [RunningApp], processes: [pid_t: ProcessMemory]) -> Set<pid_t> {
+        let sessionApps = apps.filter { sessionBundleIdentifiers.contains($0.bundleIdentifier ?? "") }
+        let bundlePaths = sessionApps.compactMap { $0.bundleURL?.standardizedFileURL.path }
+        let sessionExecutables: Set<String> = ["antigravity", "claude", "codex"]
+        var roots = Set(sessionApps.map(\.pid))
+        for process in processes.values {
+            if sessionExecutables.contains(process.name.lowercased()) ||
+                process.executablePath.map({ path in bundlePaths.contains { path.hasPrefix($0 + "/") } }) == true {
+                roots.insert(process.pid)
+            }
+        }
+        guard !roots.isEmpty else { return [] }
+
+        // An independent app may have been opened from inside a session.
+        let otherAppRoots = Set(apps.map(\.pid)).subtracting(roots)
+        let children = Dictionary(grouping: processes.values, by: \.parentPID)
+        var protected = roots
+        var pending = Array(roots)
+        while let pid = pending.popLast() {
+            for child in children[pid] ?? [] {
+                guard !otherAppRoots.contains(child.pid), protected.insert(child.pid).inserted else { continue }
+                pending.append(child.pid)
+            }
+        }
+        // A host can close its session. Protect the host without protecting its other branches.
+        for root in roots {
+            var parent = processes[root]?.parentPID
+            while let pid = parent, pid > 1, protected.insert(pid).inserted {
+                parent = processes[pid]?.parentPID
+            }
+        }
+        return protected
+    }
+
     // A PID is assigned once: to the nearest running app ancestor, or, when
     // launchd owns the process, to the containing running app bundle.
     static func aggregate(apps: [RunningApp], processes: [ProcessMemory]) -> [AppMemory] {
@@ -343,6 +386,7 @@ final class MemorySampler: Sendable {
 
         var byPID: [pid_t: ProcessMemory] = [:]
         for process in processes { byPID[process.pid] = process }
+        let protectedPIDs = sessionProtectedPIDs(apps: apps, processes: byPID)
         var members: [String: [ProcessMemory]] = [:]
 
         for process in byPID.values {
@@ -367,14 +411,16 @@ final class MemorySampler: Sendable {
 
         return members.compactMap { id, processes in
             guard let app = metadata[id] else { return nil }
+            let pids = (appPIDs[id] ?? []).sorted()
             return AppMemory(
                 id: id, name: app.name, bundleURL: app.bundleURL,
                 bytes: processes.reduce(0) { $0 + ($1.footprint ?? 0) },
-                pids: (appPIDs[id] ?? []).sorted(),
+                pids: pids,
                 processes: processes.sorted {
                     if $0.footprint == $1.footprint { return $0.pid < $1.pid }
                     return ($0.footprint ?? 0) > ($1.footprint ?? 0)
-                }
+                },
+                sessionProtectedPIDs: protectedPIDs.intersection(pids + processes.map(\.pid))
             )
         }.sorted {
             $0.bytes == $1.bytes ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : $0.bytes > $1.bytes

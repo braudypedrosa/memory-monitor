@@ -98,6 +98,36 @@ enum MemorySamplerTests {
         expectEqual(Set(result.map(\.id)).count, result.count)
     }
 
+    static func testSessionProtectionFollowsProcessesAcrossAppGroups() {
+        let cedar = URL(fileURLWithPath: "/Applications/Cedar.app")
+        let apps = [
+            MemorySampler.RunningApp(pid: 10, name: "Cedar", bundleURL: cedar,
+                                     bundleIdentifier: "com.openai.codex"),
+            MemorySampler.RunningApp(pid: 20, name: "Birch", bundleURL: nil,
+                                     bundleIdentifier: "com.anthropic.claudefordesktop"),
+            MemorySampler.RunningApp(pid: 30, name: "Maple", bundleURL: nil,
+                                     bundleIdentifier: "com.google.antigravity"),
+            MemorySampler.RunningApp(pid: 40, name: "Studio", bundleURL: nil),
+            MemorySampler.RunningApp(pid: 50, name: "Shelf", bundleURL: nil)
+        ]
+        func row(_ pid: pid_t, _ parent: pid_t, path: String? = nil, footprint: UInt64? = 10) -> MemorySampler.ProcessMemory {
+            MemorySampler.ProcessMemory(pid: pid, parentPID: parent, executablePath: path, footprint: footprint)
+        }
+        let processes = [
+            row(10, 1, footprint: nil), row(11, 10),
+            row(12, 1, path: cedar.appendingPathComponent("Contents/Helpers/Indexer").path),
+            row(13, 12), row(20, 1), row(21, 20), row(30, 1), row(31, 30),
+            row(40, 1), row(41, 40), row(42, 41, path: "/usr/local/bin/claude"), row(43, 42),
+            row(44, 41), row(45, 40, path: "/usr/local/bin/claude-tools"), row(50, 10), row(51, 50)
+        ]
+        let result = MemorySampler.aggregate(apps: apps, processes: processes)
+        expectEqual(result.first { $0.name == "Cedar" }?.sessionProtectedPIDs, Set([10, 11, 12, 13]))
+        expectEqual(result.first { $0.name == "Birch" }?.sessionProtectedPIDs, Set([20, 21]))
+        expectEqual(result.first { $0.name == "Maple" }?.sessionProtectedPIDs, Set([30, 31]))
+        expectEqual(result.first { $0.name == "Studio" }?.sessionProtectedPIDs, Set([40, 41, 42, 43]))
+        expectEqual(result.first { $0.name == "Shelf" }?.sessionProtectedPIDs, Set<pid_t>())
+    }
+
     static func testAppWithoutBundleUsesPIDAndSkipsUnreadableFootprints() {
         let apps = [MemorySampler.RunningApp(pid: 100, name: "Utility", bundleURL: nil)]
         let processes = [
@@ -232,6 +262,7 @@ enum MemorySamplerTests {
             ("bounded counters", testInconsistentCountersAreBoundedToPhysicalRAM),
             ("pressure flags", testPressureUsesDispatchFlagsOnly),
             ("process aggregation", testProcessesAreAssignedOnceIncludingLaunchdHelpers),
+            ("session protection across process groups", testSessionProtectionFollowsProcessesAcrossAppGroups),
             ("missing bundle or footprint", testAppWithoutBundleUsesPIDAndSkipsUnreadableFootprints),
             ("footprint tie order", testFootprintTiesUseAscendingPID),
             ("CPU reading identity and interval", testCPURequiresTwoRecentReadingsOfSameProcess),

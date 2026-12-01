@@ -20,7 +20,7 @@ Select an **app name** on the overview to open its complete measured process lis
 
 - **Quit…** requests a normal application quit after confirmation. The app can ask you to save work or decline the request. Finder, background services, and Memory Monitor itself are excluded from normal app quit targets.
 - **Exit…** lets you review a helper’s app, PID, and last measured footprint. Confirm **Exit Process** to send that individual process a termination request (`SIGTERM`). Memory Monitor rechecks its identity and owning app first. The helper can ignore the signal, interrupt work when it exits, or be restarted by its app.
-- **Protected** rows are inspection only. Restrictions cover other users’ processes, system services, system extensions, and targets whose identity cannot be verified.
+- **Protected** rows are inspection only. Memory Monitor protects Codex, Claude, and Antigravity, their recognized session processes and helpers, and app or terminal processes that host those sessions. Restrictions also cover other users’ processes, system services, system extensions, and targets whose identity cannot be verified.
 
 An **exited** result means macOS reported the selected process ended. Use the next memory readings to see the effect.
 

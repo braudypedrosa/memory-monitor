@@ -25,4 +25,4 @@ Look for **RAM** in the menu bar. The app runs without a Dock icon.
 
 - [Usage guide](docs/usage.md) covers memory readings, process actions, Chrome permissions, and troubleshooting.
 - [Development guide](docs/development.md) covers local signing, build output, and test commands.
-- The bundled CPU icon includes its [third-party license notice](Resources/Icons/LICENSE.md).
+- The app and menu bar icons include their [third-party license notice](Resources/Icons/LICENSE.md).

@@ -1,0 +1,12 @@
+.build/
+dist/
+.DS_Store
+
+# Local verification, handoffs and signing material
+/evidence/
+/docs/task-close*.md
+.env
+.env.*
+*.p12
+*.pfx
+*.mobileprovision
